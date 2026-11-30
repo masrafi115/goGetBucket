@@ -30,13 +30,18 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.19'
-      
+          go-version: '1.23'
+          cache: false
+
       - name: Install Dep
-        run: go install github.com/golang/dep/cmd/dep@latest
+        run: |
+          git clone https://github.com/golang/dep.git /tmp/dep
+          cd /tmp/dep
+          go build -o /usr/local/bin/dep ./cmd/dep
 
       - name: Install Dependencies
-        run: dep ensure
+        run: |
+          dep ensure -vendor-only
 
       - name: Build
         env:
@@ -51,7 +56,9 @@ jobs:
             EXT=".exe"
           fi
 
-          go build -trimpath \
+          go build \
+            -mod=vendor \
+            -trimpath \
             -ldflags="-s -w" \
             -o "dist/${GITHUB_REPOSITORY##*/}-${GOOS}-${GOARCH}${EXT}" \
             .
@@ -61,4 +68,5 @@ jobs:
         with:
           name: ${{ github.event.repository.name }}-${{ matrix.goos }}-${{ matrix.goarch }}
           path: dist/*
+          if-no-files-found: error
           retention-days: 7
