@@ -23,9 +23,15 @@ jobs:
         goos: [linux, windows, darwin]
         goarch: [amd64, arm64]
 
+    defaults:
+      run:
+        working-directory: ${{ github.workspace }}/go/src/github.com/${{ github.repository }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          path: go/src/github.com/${{ github.repository }}
 
       - name: Setup Go
         uses: actions/setup-go@v5
@@ -35,29 +41,30 @@ jobs:
 
       - name: Install Dep
         env:
-          GO111MODULE: "off"
+          GOPATH: ${{ github.workspace }}/go
         run: |
-          git clone https://github.com/golang/dep.git /tmp/dep
-          cd /tmp/dep
-          go build -o /usr/local/bin/dep ./cmd/dep
+          mkdir -p "$GOPATH/bin"
+
+          curl -fsSL \
+            https://github.com/golang/dep/releases/download/v0.5.4/dep-linux-amd64 \
+            -o "$GOPATH/bin/dep"
+
+          chmod +x "$GOPATH/bin/dep"
+
+          echo "$GOPATH/bin" >> "$GITHUB_PATH"
+
           dep version
 
-      - name: Prepare GOPATH
-        run: |
-          mkdir -p "$HOME/go/src/github.com/${GITHUB_REPOSITORY_OWNER}"
-          ln -s "$GITHUB_WORKSPACE" \
-            "$HOME/go/src/github.com/${GITHUB_REPOSITORY}"
-
       - name: Install Dependencies
-        working-directory: ${{ github.workspace }}
         env:
-          GOPATH: ${{ github.workspace }}/.gopath
+          GOPATH: ${{ github.workspace }}/go
           GO111MODULE: "off"
         run: |
           dep ensure -vendor-only
 
       - name: Build
         env:
+          GOPATH: ${{ github.workspace }}/go
           GO111MODULE: "off"
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
@@ -70,7 +77,8 @@ jobs:
             EXT=".exe"
           fi
 
-          go build -trimpath \
+          go build \
+            -trimpath \
             -ldflags="-s -w" \
             -o "dist/${GITHUB_REPOSITORY##*/}-${GOOS}-${GOARCH}${EXT}" \
             .
@@ -79,6 +87,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ github.event.repository.name }}-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: dist/*
+          path: go/src/github.com/${{ github.repository }}/dist/*
           if-no-files-found: error
           retention-days: 7
