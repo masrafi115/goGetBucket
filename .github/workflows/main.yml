@@ -34,17 +34,31 @@ jobs:
           cache: false
 
       - name: Install Dep
+        env:
+          GO111MODULE: "off"
         run: |
           git clone https://github.com/golang/dep.git /tmp/dep
           cd /tmp/dep
           go build -o /usr/local/bin/dep ./cmd/dep
+          dep version
+
+      - name: Prepare GOPATH
+        run: |
+          mkdir -p "$HOME/go/src/github.com/${GITHUB_REPOSITORY_OWNER}"
+          ln -s "$GITHUB_WORKSPACE" \
+            "$HOME/go/src/github.com/${GITHUB_REPOSITORY}"
 
       - name: Install Dependencies
+        working-directory: ${{ github.workspace }}
+        env:
+          GOPATH: ${{ github.workspace }}/.gopath
+          GO111MODULE: "off"
         run: |
           dep ensure -vendor-only
 
       - name: Build
         env:
+          GO111MODULE: "off"
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: 0
@@ -56,9 +70,7 @@ jobs:
             EXT=".exe"
           fi
 
-          go build \
-            -mod=vendor \
-            -trimpath \
+          go build -trimpath \
             -ldflags="-s -w" \
             -o "dist/${GITHUB_REPOSITORY##*/}-${GOOS}-${GOARCH}${EXT}" \
             .
