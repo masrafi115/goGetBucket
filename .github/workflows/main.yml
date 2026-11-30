@@ -23,6 +23,10 @@ jobs:
         goos: [linux, windows, darwin]
         goarch: [amd64, arm64]
 
+    env:
+      GOPATH: ${{ github.workspace }}/go
+      GO111MODULE: "off"
+
     defaults:
       run:
         working-directory: ${{ github.workspace }}/go/src/github.com/${{ github.repository }}
@@ -40,32 +44,23 @@ jobs:
           cache: false
 
       - name: Install Dep
-        env:
-          GOPATH: ${{ github.workspace }}/go
         run: |
           mkdir -p "$GOPATH/bin"
 
-          curl -fsSL \
+          curl -fL \
             https://github.com/golang/dep/releases/download/v0.5.4/dep-linux-amd64 \
             -o "$GOPATH/bin/dep"
 
           chmod +x "$GOPATH/bin/dep"
 
-          echo "$GOPATH/bin" >> "$GITHUB_PATH"
-
-          dep version
+          "$GOPATH/bin/dep" version
 
       - name: Install Dependencies
-        env:
-          GOPATH: ${{ github.workspace }}/go
-          GO111MODULE: "off"
         run: |
-          dep ensure -vendor-only
+          "$GOPATH/bin/dep" ensure -vendor-only
 
       - name: Build
         env:
-          GOPATH: ${{ github.workspace }}/go
-          GO111MODULE: "off"
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
           CGO_ENABLED: 0
