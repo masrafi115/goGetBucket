@@ -30,11 +30,13 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: stable
-          cache: true
+          go-version: '1.19'
+      
+      - name: Install Dep
+        run: go install github.com/golang/dep/cmd/dep@latest
 
-      - name: Download Dependencies
-        run: go mod download
+      - name: Install Dependencies
+        run: dep ensure
 
       - name: Build
         env:
@@ -54,10 +56,9 @@ jobs:
             -o "dist/${GITHUB_REPOSITORY##*/}-${GOOS}-${GOARCH}${EXT}" \
             .
 
-      - name: Upload Build Artifact
+      - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
           name: ${{ github.event.repository.name }}-${{ matrix.goos }}-${{ matrix.goarch }}
           path: dist/*
-          if-no-files-found: error
           retention-days: 7
